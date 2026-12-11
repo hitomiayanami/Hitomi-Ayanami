@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HITOMI AYANAMI // 1-BIT DIGITAL GARDEN</title>
+  <style>
+    /* ==========================================================================
+       1. DMG-01 经典四阶豆绿色盘 & 1-Bit 位图抖动点阵变量
+       ========================================================================== */
+    :root {
+      --gb-0: #9bbc0f; /* 最浅豆绿（主屏幕与所有文字框的纯净底色） */
+      --gb-1: #8bac0f; /* 浅橄榄绿（悬停态与标签底色） */
+      --gb-2: #306230; /* 深橄榄绿（辅助信息与次级边框） */
+      --gb-3: #0f380f; /* 最深墨绿（1-bit 前景墨水与主文字） */
+      --shell: #1a2118; /* 掌机机身外围暗色 */
+
+      --font-mono: "Courier New", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+
+      /* 1-bit 50% 棋盘格抖动点阵（严格只用于外部投影、分隔条和边框装饰） */
+      --dither-50: conic-gradient(var(--gb-3) 90deg, transparent 90deg 180deg, var(--gb-3) 180deg 270deg, transparent 270deg) 0 0 / 4px 4px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      font-size: 16px;
+    }
+
+    body {
+      background-color: var(--shell);
+      background-image:
+        radial-gradient(var(--gb-2) 1px, transparent 1px),
+        radial-gradient(var(--gb-3) 1px, var(--shell) 1px);
+      background-size: 8px 8px;
+      background-position: 0 0, 4px 4px;
+      color: var(--gb-3);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      min-height: 100vh;
+      padding: 12px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    @media (min-width: 640px) {
+      body {
+        padding: 28px 16px;
+      }
+    }
+
+    /* ==========================================================================
+       2. DMG-01 掌机主视口容器
+       ========================================================================== */
+    .dmg-screen {
+      width: 100%;
+      max-width: 720px;
+      background-color: var(--gb-0);
+      border: 3px solid var(--gb-3);
+      /* 阶梯状像素外框 + 硬边 1-bit 阴影 */
+      box-shadow:
+        -3px 0 0 0 var(--gb-0),
+        3px 0 0 0 var(--gb-0),
+        0 -3px 0 0 var(--gb-0),
+        0 3px 0 0 var(--gb-0),
+        -3px -3px 0 0 var(--gb-3),
+        3px -3px 0 0 var(--gb-3),
+        -3px 3px 0 0 var(--gb-3),
+        3px 3px 0 0 var(--gb-3),
+        8px 8px 0 0 var(--gb-3);
+      padding: 16px;
+      position: relative;
+      z-index: 1;
+    }
+
+    @media (min-width: 640px) {
+      .dmg-screen {
+        padding: 24px 28px;
+      }
+    }
+
+    /* 1-bit 抖动点阵分割线 */
+    .bit-divider {
+      height: 4px;
+      width: 100%;
+      background: var(--dither-50);
+      margin: 18px 0;
+      border: none;
+    }
+
+    /* ==========================================================================
+       3. 顶部状态栏 & 8-bit 音效开关
+       ========================================================================== */
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      border-bottom: 2px solid var(--gb-3);
+      padding-bottom: 8px;
+      margin-bottom: 18px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: bold;
+      letter-spacing: 0.04em;
+    }
+
+    .status-left,
+    .status-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pixel-dot {
+      width: 8px;
+      height: 8px;
+      background-color: var(--gb-3);
+      display: inline-block;
+    }
+
+    .sfx-toggle {
+      appearance: none;
+      background-color: var(--gb-0);
+      border: 1.5px solid var(--gb-3);
+      color: var(--gb-3);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: bold;
+      padding: 2px 7px;
+      cursor: pointer;
+    }
+
+    .sfx-toggle:hover,
+    .sfx-toggle.on {
+      background-color: var(--gb-3);
+      color: var(--gb-0);
+    }
+
+    /* ==========================================================================
+       4. 极简留白首屏训练家名片 (Trainer Card)
+       ========================================================================== */
+    .trainer-card {
+      background-color: var(--gb-0);
+      border: 2px solid var(--gb-3);
+      padding: 14px 16px;
+      margin-bottom: 20px;
+      position: relative;
+      display: grid;
+      grid-template-columns: 72px 1fr;
+      gap: 14px;
+      align-items: center;
+    }
+
+    /* 仅在卡片外侧投影使用 1-bit 抖动点阵 */
+    .trainer-card::after {
+      content: "";
+      position: absolute;
+      top: 5px;
+      left: 5px;
+      right: -6px;
+      bottom: -6px;
+      background: var(--dither-50);
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    .portrait-box {
+      width: 72px;
+      height: 72px;
+      border: 2px solid var(--gb-3);
+      background-color: var(--gb-0);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 3px 3px 0 0 var(--gb-3);
+    }
+
+    .trainer-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .trainer-name {
+      font-family: var(--font-mono);
+      font-size: 1.24rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+    }
+
+    .trainer-coords {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: bold;
+      color: var(--gb-2);
+    }
+
+    .trainer-bio {
+      font-size: 0.9rem;
+      color: var(--gb-3);
+      margin-bottom: 8px;
+    }
+
+    .trainer-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: bold;
+    }
+
+    .tag-pill {
+      border: 1.5px solid var(--gb-3);
+      background-color: var(--gb-0);
+      padding: 1px 6px;
+    }
+
+    /* ==========================================================================
+       5. 宝可梦指令菜单导航 (Three-Tab Index)
+       ========================================================================== */
+    .cmd-nav {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .cmd-btn {
+      appearance: none;
+      background-color: var(--gb-0);
+      color: var(--gb-3);
+      border: 2px solid var(--gb-3);
+      padding: 9px 10px;
+      font-family: var(--font-sans);
+      font-size: 0.86rem;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .cmd-btn .cursor-arrow {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      opacity: 0;
+    }
+
+    .cmd-btn:hover {
+      background-color: var(--gb-1);
+    }
+
+    .cmd-btn:hover .cursor-arrow,
+    .cmd-btn.active .cursor-arrow {
+      opacity: 1;
+    }
+
+    .cmd-btn.active {
+      background-color: var(--gb-3);
+      color: var(--gb-0);
+      box-shadow: 3px 3px 0 0 var(--gb-2);
+    }
+
+    .cmd-sub {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      font-weight: normal;
+      opacity: 0.85;
+    }
+
+    /* ==========================================================================
+       6. 通用板块标题与面板控制
+       ========================================================================== */
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: bold;
+      padding-bottom: 6px;
+      margin-bottom: 16px;
+      border-bottom: 1.5px dashed var(--gb-3);
+    }
+
+    /* ==========================================================================
+       7. [01] 轨迹：垂直 2px 1-Bit 时间轴 + 纯净 #9bbc0f 展开对话框
+       ========================================================================== */
+    .timeline {
+      position: relative;
+      padding-left: 26px;
+      margin-left: 6px;
+    }
+
+    .timeline::before {
+      content: "";
+      position: absolute;
+      left: 5px;
+      top: 6px;
+      bottom: 6px;
+      width: 2px;
+      background-color: var(--gb-3);
+    }
+
+    .tl-item {
+      position: relative;
+      padding-bottom: 20px;
+      cursor: pointer;
+    }
+
+    .tl-item:last-child {
+      padding-bottom: 4px;
+    }
+
+    .tl-node-box {
+      position: absolute;
+      left: -26px;
+      top: 4px;
+      width: 12px;
+      height: 12px;
+      background-color: var(--gb-0);
+      border: 2px solid var(--gb-3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tl-item.current .tl-node-box,
+    .tl-item:hover .tl-node-box {
+      background-color: var(--gb-3);
+    }
+
+    .tl-item.current .tl-node-box::after {
+      content: "";
+      width: 4px;
+      height: 4px;
+      background-color: var(--gb-0);
+    }
+
+    .tl-period {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: bold;
+      color: var(--gb-2);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tl-heading {
+      font-size: 0.98rem;
+      font-weight: 800;
+      margin: 2px 0 4px;
+    }
+
+    .tl-lead {
+      font-size: 0.88rem;
+      color: var(--gb-3);
+    }
+
+    /* 关键可读性保障：纯正无杂点的 #9bbc0f 底色 + 宝可梦双线框 + 仅在外部使用的抖动投影 */
+    .tl-dialog {
+      display: none;
+      margin-top: 10px;
+      padding: 12px 14px;
+      background-color: var(--gb-0);
+      border: 2px solid var(--gb-3);
+      box-shadow: inset 0 0 0 2px var(--gb-0), inset 0 0 0 3.5px var(--gb-3);
+      font-size: 0.86rem;
+      line-height: 1.68;
+      color: var(--gb-3);
+      position: relative;
+    }
+
+    .tl-dialog::after {
+      content: "";
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      right: -5px;
+      bottom: -5px;
+      background: var(--dither-50);
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    .tl-item.open .tl-dialog {
+      display: block;
+    }
+
+    /* ==========================================================================
+       8. [02] 足迹：基于 Google Maps 标记的旅行目录（不含相机/镜头参数）
+       ========================================================================== */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .filter-chip {
+      appearance: none;
+      background-color: var(--gb-0);
+      border: 1.5px solid var(--gb-3);
+      color: var(--gb-3);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: bold;
+      padding: 4px 9px;
+      cursor: pointer;
+    }
+
+    .filter-chip:hover {
+      background-color: var(--gb-1);
+    }
+
+    .filter-chip.active {
+      background-color: var(--gb-3);
+      color: var(--gb-0);
+    }
+
+    .map-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .map-entry {
+      background-color: var(--gb-0);
+      border: 2px solid var(--gb-3);
+      position: relative;
+    }
+
+    .map-entry::after {
+      content: "";
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      right: -5px;
+      bottom: -5px;
+      background: var(--dither-50);
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    .map-trigger {
+      width: 100%;
+      background-color: var(--gb-0);
+      border: none;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      color: var(--gb-3);
+      text-align: left;
+      font-family: var(--font-sans);
+    }
+
+    .map-trigger:hover {
+      background-color: var(--gb-1);
+    }
+
+    .map-entry.open .map-trigger {
+      background-color: var(--gb-3);
+      color: var(--gb-0);
+    }
+
+    .map-title-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .map-code {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: bold;
+      flex-shrink: 0;
+    }
+
+    .map-name {
+      font-size: 0.92rem;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .map-region {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      border: 1px solid currentColor;
+      padding: 1px 6px;
+      flex-shrink: 0;
+    }
+
+    /* 展开详情保持纯粹 #9bbc0f 底色，保证高对比度阅读 */
+    .map-detail {
+      display: none;
+      padding: 12px 14px;
+      background-color: var(--gb-0);
+      border-top: 2px solid var(--gb-3);
+    }
+
+    .map-entry.open .map-detail {
+      display: block;
+    }
+
+    .pin-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 9px;
+    }
+
+    .pin-tag {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: bold;
+      border: 1px solid var(--gb-3);
+      background-color: var(--gb-0);
+      color: var(--gb-3);
+      padding: 1px 7px;
+    }
+
+    .map-note {
+      font-size: 0.86rem;
+      line-height: 1.68;
+      color: var(--gb-3);
+    }
+
+    /* ==========================================================================
+       9. [03] 志趣：宝可梦图鉴式个人介绍条目 (Pokédex-Style About Entries)
+       ========================================================================== */
+    .dex-entries {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .dex-card {
+      background-color: var(--gb-0);
+      border: 2px solid var(--gb-3);
+      position: relative;
+    }
+
+    .dex-card::after {
+      content: "";
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      right: -5px;
+      bottom: -5px;
+      background: var(--dither-50);
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    .dex-trigger {
+      width: 100%;
+      background-color: var(--gb-0);
+      border: none;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      color: var(--gb-3);
+      text-align: left;
+      font-family: var(--font-sans);
+    }
+
+    .dex-trigger:hover {
+      background-color: var(--gb-1);
+    }
+
+    .dex-card.open .dex-trigger {
+      background-color: var(--gb-3);
+      color: var(--gb-0);
+    }
+
+    .dex-trigger-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .dex-no {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: bold;
+    }
+
+    .dex-title {
+      font-size: 0.94rem;
+      font-weight: 800;
+    }
+
+    .dex-type {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      border: 1px solid currentColor;
+      padding: 1px 6px;
+    }
+
+    .dex-body {
+      display: none;
+      padding: 12px 14px;
+      background-color: var(--gb-0);
+      border-top: 2px solid var(--gb-3);
+    }
+
+    .dex-card.open .dex-body {
+      display: grid;
+      grid-template-columns: 44px 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+
+    .dex-badge {
+      width: 44px;
+      height: 44px;
+      border: 1.5px solid var(--gb-3);
+      background-color: var(--gb-0);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .dex-text {
+      font-size: 0.86rem;
+      line-height: 1.68;
+      color: var(--gb-3);
+    }
+
+    .dex-meta-row {
+      margin-top: 8px;
+      padding-top: 6px;
+      border-top: 1px dashed var(--gb-2);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--gb-2);
+    }
+
+    /* ==========================================================================
+       10. 底部宝可梦对话框随笔 & 键盘提示页脚
+       ========================================================================== */
+    .dialog-footer-box {
+      background-color: var(--gb-0);
+      border: 2px solid var(--gb-3);
+      box-shadow: inset 0 0 0 2px var(--gb-0), inset 0 0 0 3.5px var(--gb-3);
+      padding: 11px 14px;
+      cursor: pointer;
+      position: relative;
+      user-select: none;
+    }
+
+    .dialog-footer-box:hover {
+      background-color: var(--gb-1);
+    }
+
+    .dialog-label {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: bold;
+      color: var(--gb-2);
+      margin-bottom: 3px;
+    }
+
+    .dialog-quote {
+      font-size: 0.85rem;
+      line-height: 1.6;
+      padding-right: 18px;
+      color: var(--gb-3);
+    }
+
+    .blink-arrow {
+      position: absolute;
+      right: 12px;
+      bottom: 9px;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      animation: pixel-blink 1s steps(2, start) infinite;
+    }
+
+    @keyframes pixel-blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+
+    .colophon {
+      margin-top: 14px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--gb-2);
+    }
+  </style>
+</head>
+<body>
+  <main class="dmg-screen" aria-label="Hitomi Ayanami 个人数字花园">
+    <!-- ======================================================================
+         顶部状态栏
+         ====================================================================== -->
+    <header class="status-bar">
+      <div class="status-left">
+        <span class="pixel-dot" aria-hidden="true"></span>
+        <span>GARDEN.DEX // HITOMI AYANAMI</span>
+      </div>
+      <div class="status-right">
+        <span id="local-clock">--:--</span>
+        <button id="sfx-btn" class="sfx-toggle" type="button" aria-pressed="false">SFX:OFF</button>
+      </div>
+    </header>
+
+    <!-- ======================================================================
+         极简留白训练家名片
+         ====================================================================== -->
+    <section class="trainer-card" aria-label="个人名片">
+      <div class="portrait-box" title="Hitomi Ayanami // 24x24 1-Bit Pixel Portrait">
+        <svg width="60" height="60" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true">
+          <rect x="2" y="2" width="1" height="1" fill="#0f380f"/>
+          <rect x="21" y="3" width="1" height="1" fill="#0f380f"/>
+          <rect x="3" y="6" width="1" height="1" fill="#0f380f"/>
+          <rect x="20" y="7" width="1" height="1" fill="#0f380f"/>
+          <rect x="8" y="3" width="8" height="1" fill="#0f380f"/>
+          <rect x="6" y="4" width="12" height="2" fill="#0f380f"/>
+          <rect x="5" y="6" width="14" height="3" fill="#0f380f"/>
+          <rect x="5" y="9" width="2" height="6" fill="#0f380f"/>
+          <rect x="17" y="9" width="2" height="6" fill="#0f380f"/>
+          <rect x="7" y="8" width="2" height="1" fill="#9bbc0f"/>
+          <rect x="11" y="8" width="1" height="1" fill="#9bbc0f"/>
+          <rect x="15" y="8" width="2" height="1" fill="#9bbc0f"/>
+          <rect x="7" y="9" width="10" height="6" fill="#9bbc0f"/>
+          <rect x="8" y="11" width="2" height="2" fill="#0f380f"/>
+          <rect x="14" y="11" width="2" height="2" fill="#0f380f"/>
+          <rect x="8" y="11" width="1" height="1" fill="#9bbc0f"/>
+          <rect x="14" y="11" width="1" height="1" fill="#9bbc0f"/>
+          <rect x="8" y="15" width="8" height="1" fill="#0f380f"/>
+          <rect x="9" y="16" width="6" height="2" fill="#0f380f"/>
+          <rect x="5" y="18" width="14" height="4" fill="#0f380f"/>
+          <rect x="7" y="19" width="1" height="1" fill="#9bbc0f"/>
+          <rect x="9" y="19" width="1" height="1" fill="#9bbc0f"/>
+          <rect x="11" y="19" width="1" height="1" fill="#9bbc0f"/>
+          <rect x="13" y="19" width="1" height="1" fill="#9bbc0f"/>
+          <rect x="15" y="19" width="1" height="1" fill="#9bbc0f"/>
+          <rect x="8" y="20" width="1" height="1" fill="#9bbc0f"/>
+          <rect x="10" y="20" width="1" height="1" fill="#9bbc0f"/>
+          <rect x="12" y="20" width="1" height="1" fill="#9bbc0f"/>
+          <rect x="14" y="20" width="1" height="1" fill="#9bbc0f"/>
+          <rect x="16" y="20" width="1" height="1" fill="#9bbc0f"/>
+        </svg>
+      </div>
+
+      <div>
+        <div class="trainer-header">
+          <h1 class="trainer-name">Hitomi Ayanami</h1>
+          <span class="trainer-coords">SHANGHAI · TIANJIN · WAIKATO</span>
+        </div>
+        <p class="trainer-bio">在分子实验室与安静街巷之间记录生活切片。</p>
+        <div class="trainer-tags">
+          <span class="tag-pill">IVD 分子诊断研发</span>
+          <span class="tag-pill">植物与系统发生学</span>
+          <span class="tag-pill">地方铁道与步行</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         宝可梦指令菜单导航（支持点击与左右方向键切换）
+         ====================================================================== -->
+    <nav class="cmd-nav" role="tablist" aria-label="数字花园目录">
+      <button class="cmd-btn active" type="button" role="tab" aria-selected="true" data-tab="trajectory">
+        <span class="cursor-arrow">▶</span>
+        <span>01. 轨迹<span class="cmd-sub">TRAJECTORY</span></span>
+      </button>
+      <button class="cmd-btn" type="button" role="tab" aria-selected="false" data-tab="maplogs">
+        <span class="cursor-arrow">▶</span>
+        <span>02. 足迹<span class="cmd-sub">MAP LOGS</span></span>
+      </button>
+      <button class="cmd-btn" type="button" role="tab" aria-selected="false" data-tab="aboutme">
+        <span class="cursor-arrow">▶</span>
+        <span>03. 志趣<span class="cmd-sub">ABOUT ME</span></span>
+      </button>
+    </nav>
+
+    <!-- ======================================================================
+         [01] 轨迹 (TRAJECTORY) — 垂直 2px 1-Bit 时间轴
+         ====================================================================== -->
+    <section id="panel-trajectory" class="tab-panel active" role="tabpanel" data-panel="trajectory">
+      <div class="panel-header">
+        <span>INDEX 01 // TRAJECTORY</span>
+        <span>[CLICK OR ENTER TO EXPAND]</span>
+      </div>
+
+      <div class="timeline" id="timeline-list">
+        <article class="tl-item current open" tabindex="0">
+          <span class="tl-node-box" aria-hidden="true"></span>
+          <div class="tl-period">
+            <span>2020 — NOW · SHANGHAI</span>
+            <span>[CURRENT]</span>
+          </div>
+          <h2 class="tl-heading">分子诊断研发与案头自动化</h2>
+          <p class="tl-lead">在上海从事体外诊断（IVD）湿实验研发，日常围绕 qPCR、ddPCR 与 NGS 体系工作。</p>
+          <div class="tl-dialog">
+            工作之余喜欢搭建自动化脚本与个人文献雷达：每周追踪非小细胞肺癌靶向耐药与 mRNA 肿瘤疫苗研究进展，每天清晨整理新闻简报与日本七十二候季语；周末则离开实验台，去城市里的安静街巷散步。
+          </div>
+        </article>
+
+        <article class="tl-item" tabindex="0">
+          <span class="tl-node-box" aria-hidden="true"></span>
+          <div class="tl-period">
+            <span>2014 — 2020 · HAMILTON, NZ</span>
+          </div>
+          <h2 class="tl-heading">怀卡托的六年植物与演化视角</h2>
+          <p class="tl-lead">在新西兰怀卡托大学研习植物学、分子生物学与系统发生学（Phylogenetics）。</p>
+          <div class="tl-dialog">
+            在汉密尔顿植物园与科罗曼德尔海岸线度过六年，习惯了从标本采样到演化树构建的思维方式——用“谱系与演化”的视角归纳万物，也塑造了后来做分子研发的底层逻辑。
+          </div>
+        </article>
+
+        <article class="tl-item" tabindex="0">
+          <span class="tl-node-box" aria-hidden="true"></span>
+          <div class="tl-period">
+            <span>1987 — 2014 · TIANJIN</span>
+          </div>
+          <h2 class="tl-heading">海河边的起点与博物好奇心</h2>
+          <p class="tl-lead">在天津长大，早年对自然博物、纸质地图册与掌上游戏机产生浓厚兴趣。</p>
+          <div class="tl-dialog">
+            海河两岸的老街区、旧书摊与港口城市的多元建筑层理，让我从小喜欢观察细微的环境变化，也埋下了后来同时向往生物学实验室与异国老街巷的种子。
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         [02] 足迹 (MAP LOGS) — 基于 Google Maps 收藏地点的旅行记录（无器材参数）
+         ====================================================================== -->
+    <section id="panel-maplogs" class="tab-panel" role="tabpanel" data-panel="maplogs">
+      <div class="panel-header">
+        <span>INDEX 02 // GOOGLE MAPS LOGS</span>
+        <span id="map-count">08 LOGS</span>
+      </div>
+
+      <div class="filter-bar" role="group" aria-label="地区筛选">
+        <button class="filter-chip active" type="button" data-region="all">ALL</button>
+        <button class="filter-chip" type="button" data-region="kansai">关西</button>
+        <button class="filter-chip" type="button" data-region="setouchi">濑户内与九州</button>
+        <button class="filter-chip" type="button" data-region="nzyrd">新西兰与长三角</button>
+      </div>
+
+      <div id="map-list" class="map-list"></div>
+    </section>
+
+    <!-- ======================================================================
+         [03] 志趣 (ABOUT ME) — 宝可梦图鉴条目风格自我介绍
+         ====================================================================== -->
+    <section id="panel-aboutme" class="tab-panel" role="tabpanel" data-panel="aboutme">
+      <div class="panel-header">
+        <span>INDEX 03 // ABOUT ME</span>
+        <span>03 ENTRIES</span>
+      </div>
+
+      <div id="dex-entries" class="dex-entries"></div>
+    </section>
+
+    <hr class="bit-divider" aria-hidden="true" />
+
+    <!-- ======================================================================
+         底部宝可梦对话框随笔（点击或按空格切换）
+         ====================================================================== -->
+    <footer class="dialog-footer-box" id="quote-box" role="button" tabindex="0" aria-label="点击切换私人注脚">
+      <div class="dialog-label">FIELD NOTE // <span id="quote-counter">1/4</span> (CLICK FOR NEXT)</div>
+      <div class="dialog-quote" id="quote-content">从怀卡托的植物标本室到上海的分子实验室，变化的是研究尺度，不变的是对谱系与秩序的好奇。</div>
+      <span class="blink-arrow" aria-hidden="true">▼</span>
+    </footer>
+
+    <div class="colophon">
+      <span>1-BIT DMG-01 ARCHIVE</span>
+      <span>KEYS: [←/→] TABS · [↑/↓] MOVE · [ENTER] OPEN</span>
+    </div>
+  </main>
+
+  <script>
+    /* ========================================================================
+       1. 数据源：Google Maps 旅行日志与个人志趣图鉴（零器材参数）
+       ======================================================================== */
+    const MAP_LOGS = [
+      {
+        code: "MAP.01",
+        region: "kansai",
+        regionTag: "关西 · 京都",
+        title: "京都东山与古刹石板坡道",
+        pins: ["清水寺", "南禅寺", "知恩院", "东福寺", "西本愿寺", "东寺"],
+        note: "清晨趁游人未至沿东山石板路向南步行，穿过南禅寺红砖水路阁与知恩院山门，下午在西本愿寺和东寺的木构大殿前静坐看光影移动。"
+      },
+      {
+        code: "MAP.02",
+        region: "kansai",
+        regionTag: "关西 · 阪奈",
+        title: "大阪古寺市井与奈良秋日",
+        pins: ["四天王寺", "一心寺", "大阪历史博物馆", "难波八阪神社", "春日大社", "正仓院展"],
+        note: "在大阪历史博物馆俯瞰难波宫遗迹，转入四天王寺与难波八阪神社感受市井气息；秋天再去奈良国立博物馆看正仓院展，傍晚走过春日大社的苔藓参道。"
+      },
+      {
+        code: "MAP.03",
+        region: "kansai",
+        regionTag: "关西 · 和歌山",
+        title: "高野山与南海电铁登山线",
+        pins: ["南海高野线", "极乐桥缆车", "坛上伽蓝", "奥之院参道"],
+        note: "搭乘登山电车沿着陡峭山谷盘旋而上，在海拔八百米的杉木林与薄雾之间住一晚宿坊，清晨听见远处的钟声。"
+      },
+      {
+        code: "MAP.04",
+        region: "setouchi",
+        regionTag: "广岛 · 吴港",
+        title: "吴港造船厂与江田岛海风",
+        pins: ["大和博物馆", "吴史料馆", "旧吴镇守府司令长官官舍", "江田岛第一术科学校"],
+        note: "沿着濑户内海北岸走向旧军港吴市，在红砖建筑、海事史料馆与渡轮码头之间阅读近代造船与海洋历史切片。"
+      },
+      {
+        code: "MAP.05",
+        region: "setouchi",
+        regionTag: "广岛 · 尾道",
+        title: "尾道山坡步道与商店街",
+        pins: ["千光寺山麓", "猫之细道", "尾道本通商店街", "向岛渡轮"],
+        note: "沿着山腰阶梯与铁路天桥上上下下，看对岸造船厂的龙门吊和缓缓驶过狭窄水道的渡轮，时间在这里走得很慢。"
+      },
+      {
+        code: "MAP.06",
+        region: "setouchi",
+        regionTag: "北九州 · 门司港",
+        title: "关门海峡边的明治红砖街区",
+        pins: ["门司港车站", "九州铁路纪念馆", "旧门司三井俱乐部", "出光美术馆"],
+        note: "走出木造复古的门司港车站，海风里全是二十世纪初开港贸易的红砖与石材建筑，傍晚在海峡边看货轮穿过关门大桥。"
+      },
+      {
+        code: "MAP.07",
+        region: "nzyrd",
+        regionTag: "新西兰 · 怀卡托",
+        title: "植物园与科罗曼德尔海岸",
+        pins: ["Taitua Arboretum", "Hamilton Gardens", "Cathedral Cove", "Shakespeare Cliff"],
+        note: "在汉密尔顿生活六年期间最常去的林间植物园小径，以及科罗曼德尔半岛东岸的白色海蚀洞与悬崖瞭望台。"
+      },
+      {
+        code: "MAP.08",
+        region: "nzyrd",
+        regionTag: "长三角 · 沪苏浙",
+        title: "周末低密度街区与山林漫步",
+        pins: ["上海安静街区", "苏州山林", "莫干山", "千岛湖"],
+        note: "避开喧嚣商圈，挑一个晴朗的周末乘高铁出发，只在园林刚开门的清晨或湖山边缘安静地走上几公里。"
+      }
+    ];
+
+    const ABOUT_ENTRIES = [
+      {
+        no: "NO.01",
+        title: "湿实验与分子世界",
+        type: "LAB & RADAR",
+        footerLeft: "qPCR · ddPCR · NGS",
+        footerRight: "AUTOMATED WORKFLOWS",
+        desc: "在体外诊断研发一线与核酸序列、扩增曲线打交道，享受把微弱生物信号转化为稳定可重复规律的过程。工作之外保持着追踪非小细胞肺癌靶向耐药与 mRNA 肿瘤疫苗前沿文献的习惯，也喜欢写点自动化脚本替自己打理每日信息流。",
+        svg: `<svg width="24" height="24" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                <rect x="7" y="2" width="2" height="12" fill="#0f380f"/>
+                <rect x="4" y="4" width="3" height="2" fill="#0f380f"/>
+                <rect x="9" y="6" width="3" height="2" fill="#0f380f"/>
+                <rect x="3" y="9" width="4" height="2" fill="#0f380f"/>
+                <rect x="9" y="11" width="4" height="2" fill="#0f380f"/>
+              </svg>`
+      },
+      {
+        no: "NO.02",
+        title: "慢步调街拍与地方铁道",
+        type: "SLOW WANDERING",
+        footerLeft: "LOCAL TRAINS & SHRINES",
+        footerRight: "VISUAL DIARY",
+        desc: "旅行不喜欢打卡式赶路，更偏爱搭乘地方电车在安静小站下车，沿着古刹石阶、港口防波堤或老商店街漫步。出门总会随身带一台小巧的相机，不为追求宏大风光，只当作“视觉日记本”记录路过的猫、老招牌与傍晚的光线。",
+        svg: `<svg width="24" height="24" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                <rect x="4" y="2" width="8" height="10" fill="#0f380f"/>
+                <rect x="5" y="4" width="6" height="3" fill="#9bbc0f"/>
+                <rect x="5" y="9" width="2" height="1" fill="#9bbc0f"/>
+                <rect x="9" y="9" width="2" height="1" fill="#9bbc0f"/>
+                <rect x="3" y="13" width="10" height="1" fill="#0f380f"/>
+                <rect x="5" y="12" width="1" height="2" fill="#0f380f"/>
+                <rect x="10" y="12" width="1" height="2" fill="#0f380f"/>
+              </svg>`
+      },
+      {
+        no: "NO.03",
+        title: "桌面微缩与植物观察",
+        type: "DESK & BOTANY",
+        footerLeft: "TAXONOMY & KIGO",
+        footerRight: "OFFLINE PEACE",
+        desc: "怀卡托六年的植物学训练让我习惯在散步时辨认路边的蕨类与乔木；回到书桌前，则喜欢用竖屏背景搭配柔光布置手办微缩场景，顺手翻看当日的七十二候物候笔记，在没有算法推荐的角落安静独处。",
+        svg: `<svg width="24" height="24" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                <rect x="7" y="6" width="2" height="7" fill="#0f380f"/>
+                <rect x="4" y="5" width="3" height="3" fill="#0f380f"/>
+                <rect x="9" y="4" width="3" height="3" fill="#0f380f"/>
+                <rect x="5" y="13" width="6" height="2" fill="#0f380f"/>
+              </svg>`
+      }
+    ];
+
+    const FIELD_NOTES = [
+      "从怀卡托的植物标本室到上海的分子实验室，变化的是研究尺度，不变的是对谱系与秩序的好奇。",
+      "做分子诊断实验和旅行很像：前期准备决定底线，剩下的一部分交给沿途偶遇的风景。",
+      "在 Google Maps 上一颗颗点亮去过的古寺、港口与植物园，就像在自己的掌机地图上慢慢开荒。",
+      "保留一座没有算法推荐的私人数字花园，只记录真正走过的路和喜欢的事物。"
+    ];
+
+    /* ========================================================================
+       2. 8-bit 极简方波音效（默认静音）与本地时钟
+       ======================================================================== */
+    let sfxEnabled = false;
+    let audioCtx = null;
+
+    function playBeep(freq = 720, duration = 0.045) {
+      if (!sfxEnabled) return;
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new Ctx();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "square";
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.035, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (err) {
+        /* 忽略不支持 Web Audio 的环境 */
+      }
+    }
+
+    const sfxBtn = document.getElementById("sfx-btn");
+    sfxBtn.addEventListener("click", () => {
+      sfxEnabled = !sfxEnabled;
+      sfxBtn.textContent = sfxEnabled ? "SFX:ON" : "SFX:OFF";
+      sfxBtn.classList.toggle("on", sfxEnabled);
+      sfxBtn.setAttribute("aria-pressed", String(sfxEnabled));
+      if (sfxEnabled) playBeep(880, 0.06);
+    });
+
+    function updateClock() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      document.getElementById("local-clock").textContent = `${hh}:${mm}`;
+    }
+    updateClock();
+    setInterval(updateClock, 15000);
+
+    /* ========================================================================
+       3. 三大板块导航切换（支持鼠标/触控点击及键盘左右箭头）
+       ======================================================================== */
+    const tabButtons = Array.from(document.querySelectorAll(".cmd-btn"));
+    const tabPanels = Array.from(document.querySelectorAll(".tab-panel"));
+    let activeTabIndex = 0;
+
+    function switchTab(index) {
+      activeTabIndex = (index + tabButtons.length) % tabButtons.length;
+      const targetKey = tabButtons[activeTabIndex].dataset.tab;
+      tabButtons.forEach((btn, idx) => {
+        const isCurrent = idx === activeTabIndex;
+        btn.classList.toggle("active", isCurrent);
+        btn.setAttribute("aria-selected", String(isCurrent));
+      });
+      tabPanels.forEach((panel) => {
+        panel.classList.toggle("active", panel.dataset.panel === targetKey);
+      });
+      playBeep(760, 0.04);
+    }
+
+    tabButtons.forEach((btn, idx) => {
+      btn.addEventListener("click", () => switchTab(idx));
+    });
+
+    /* ========================================================================
+       4. [01] 轨迹时间轴节点展开/折叠
+       ======================================================================== */
+    Array.from(document.querySelectorAll(".tl-item")).forEach((item) => {
+      const toggleItem = () => {
+        item.classList.toggle("open");
+        playBeep(640, 0.04);
+      };
+      item.addEventListener("click", toggleItem);
+      item.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          toggleItem();
+        }
+      });
+    });
+
+    /* ========================================================================
+       5. [02] 足迹地图日志渲染与地区筛选
+       ======================================================================== */
+    let currentRegion = "all";
+    const mapListEl = document.getElementById("map-list");
+    const mapCountEl = document.getElementById("map-count");
+
+    function renderMapLogs() {
+      const filtered = MAP_LOGS.filter((log) =>
+        currentRegion === "all" ? true : log.region === currentRegion
+      );
+      mapCountEl.textContent = `${String(filtered.length).padStart(2, "0")} LOGS`;
+
+      mapListEl.innerHTML = filtered
+        .map(
+          (log, index) => `
+          <article class="map-entry ${index === 0 ? "open" : ""}">
+            <button type="button" class="map-trigger" aria-expanded="${index === 0}">
+              <span class="map-title-group">
+                <span class="map-code">${log.code}</span>
+                <span class="map-name">${log.title}</span>
+              </span>
+              <span class="map-region">${log.regionTag}</span>
+            </button>
+            <div class="map-detail">
+              <div class="pin-row">
+                ${log.pins.map((pin) => `<span class="pin-tag">📍 ${pin}</span>`).join("")}
+              </div>
+              <p class="map-note">${log.note}</p>
+            </div>
+          </article>
+        `
+        )
+        .join("");
+
+      Array.from(mapListEl.querySelectorAll(".map-trigger")).forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const entry = btn.parentElement;
+          const isOpen = entry.classList.toggle("open");
+          btn.setAttribute("aria-expanded", String(isOpen));
+          playBeep(660, 0.04);
+        });
+      });
+    }
+
+    Array.from(document.querySelectorAll(".filter-chip")).forEach((chip) => {
+      chip.addEventListener("click", () => {
+        currentRegion = chip.dataset.region;
+        document.querySelectorAll(".filter-chip").forEach((c) => {
+          c.classList.toggle("active", c === chip);
+        });
+        playBeep(600, 0.04);
+        renderMapLogs();
+      });
+    });
+
+    renderMapLogs();
+
+    /* ========================================================================
+       6. [03] 志趣图鉴条目渲染
+       ======================================================================== */
+    const dexEntriesEl = document.getElementById("dex-entries");
+
+    function renderAboutEntries() {
+      dexEntriesEl.innerHTML = ABOUT_ENTRIES.map(
+        (entry, index) => `
+        <article class="dex-card ${index === 0 ? "open" : ""}">
+          <button type="button" class="dex-trigger" aria-expanded="${index === 0}">
+            <span class="dex-trigger-left">
+              <span class="dex-no">${entry.no}</span>
+              <span class="dex-title">${entry.title}</span>
+            </span>
+            <span class="dex-type">${entry.type}</span>
+          </button>
+          <div class="dex-body">
+            <div class="dex-badge">${entry.svg}</div>
+            <div>
+              <p class="dex-text">${entry.desc}</p>
+              <div class="dex-meta-row">
+                <span>${entry.footerLeft}</span>
+                <span>${entry.footerRight}</span>
+              </div>
+            </div>
+          </div>
+        </article>
+      `
+      ).join("");
+
+      Array.from(dexEntriesEl.querySelectorAll(".dex-trigger")).forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const card = btn.parentElement;
+          const isOpen = card.classList.toggle("open");
+          btn.setAttribute("aria-expanded", String(isOpen));
+          playBeep(680, 0.04);
+        });
+      });
+    }
+
+    renderAboutEntries();
+
+    /* ========================================================================
+       7. 底部随笔对话轮播 & 全局键盘方向键导航
+       ======================================================================== */
+    let noteIndex = 0;
+    const quoteBox = document.getElementById("quote-box");
+    const quoteContent = document.getElementById("quote-content");
+    const quoteCounter = document.getElementById("quote-counter");
+
+    function cycleFieldNote() {
+      noteIndex = (noteIndex + 1) % FIELD_NOTES.length;
+      quoteContent.textContent = FIELD_NOTES[noteIndex];
+      quoteCounter.textContent = `${noteIndex + 1}/${FIELD_NOTES.length}`;
+      playBeep(820, 0.045);
+    }
+
+    quoteBox.addEventListener("click", cycleFieldNote);
+    quoteBox.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        cycleFieldNote();
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        switchTab(activeTabIndex - 1);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        switchTab(activeTabIndex + 1);
+      } else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        const activePanel = tabPanels[activeTabIndex];
+        const focusables = Array.from(
+          activePanel.querySelectorAll(".tl-item, .map-trigger, .dex-trigger")
+        );
+        if (!focusables.length) return;
+        e.preventDefault();
+        const currentIdx = focusables.indexOf(document.activeElement);
+        const delta = e.key === "ArrowDown" ? 1 : -1;
+        const nextIdx =
+          currentIdx === -1
+            ? 0
+            : (currentIdx + delta + focusables.length) % focusables.length;
+        focusables[nextIdx].focus();
+        playBeep(520, 0.03);
+      }
+    });
+  </script>
+</body>
+</html>
